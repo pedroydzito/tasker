@@ -562,3 +562,11 @@ html:has(.menu-barra), html:has(.menu-barra) body { scrollbar-gutter: auto; over
   .vaga-dica { left: var(--largura-lateral, 256px); padding: 0 40px 84px; }
   .vaga-dica .aviso-abrindo { max-width: 800px; }
 }
+
+/* Com o detalhe aberto, a barra de adicionar fica só na coluna da lista (não cobre o detalhe). */
+@media (min-width: 761px) {
+  .principal:has(> .inspetor) .barra-flutuante {
+    left: calc((100% - var(--largura-inspetor, 400px)) / 2);
+    width: min(800px, calc(100% - var(--largura-inspetor, 400px) - 80px));
+  }
+}
