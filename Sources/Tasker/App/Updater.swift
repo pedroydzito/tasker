@@ -100,6 +100,7 @@ final class Updater: NSObject {
         timer = Timer.scheduledTimer(withTimeInterval: 10 * 60, repeats: true) { [weak self] _ in
             Task { @MainActor in await self?.check() }
         }
+        timer?.tolerance = 60
     }
 
     // MARK: Verificação

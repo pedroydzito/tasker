@@ -79,7 +79,13 @@ export async function iniciar() {
   setInterval(() => {
     voltas++;
     if (document.visibilityState === "visible") void puxar(false);
-    else if (ponteMac() && voltas % 2 === 0) void puxar(true);
+    else if (ponteMac() && voltas % 2 === 0) {
+      // Janela e menu do Mac ficam abertos juntos: só um confere em segundo plano por vez
+      // (o outro confere ao aparecer), metade da rede e da CPU.
+      const travas = (navigator as Navigator & { locks?: LockManager }).locks;
+      if (travas) void travas.request("tasker-fundo", { ifAvailable: true }, async (t) => { if (t) await puxar(true); });
+      else void puxar(true);
+    }
   }, 30_000);
 
   const modo = localStorage.getItem("tasker.modo");

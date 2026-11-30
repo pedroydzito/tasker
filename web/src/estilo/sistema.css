@@ -570,3 +570,8 @@ html:has(.menu-barra), html:has(.menu-barra) body { scrollbar-gutter: auto; over
     width: min(800px, calc(100% - var(--largura-inspetor, 400px) - 80px));
   }
 }
+
+/* Bateria: animação de enfeite não roda para sempre. O ícone do estado vazio boia algumas
+   vezes e para (antes ficava a 60 quadros por segundo enquanto a tela estivesse aberta). */
+.vazio svg, .flutua { animation-iteration-count: 4; }
+.estado-vazio > svg:first-child { animation-iteration-count: 1, 3; }

@@ -129,10 +129,13 @@ final class WebPonte: NSObject {
         executar("window.taskerAtualizacao && taskerAtualizacao(\(json))")
     }
 
-    /// Uma vez por segundo é barato e não perde nenhuma mudança do atualizador.
+    /// Publica quando o estado do atualizador muda (antes: um timer a cada segundo, o dia todo).
     func vigiarAtualizacao() {
-        Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { _ in
-            MainActor.assumeIsolated { WebPonte.shared.publicarAtualizacao() }
+        withObservationTracking {
+            _ = AppModel.shared.updater.state
+            publicarAtualizacao()
+        } onChange: {
+            DispatchQueue.main.async { MainActor.assumeIsolated { WebPonte.shared.vigiarAtualizacao() } }
         }
     }
 
@@ -170,6 +173,7 @@ final class WebPonte: NSObject {
 
     func carregou(_ view: WKWebView) {
         ultimaAtualizacao = ""
+        publicarAtualizacao()
         guard view === janela, let tarefa = tarefaAoCarregar else { return }
         tarefaAoCarregar = nil
         view.evaluateJavaScript("setTimeout(() => window.taskerSelecionar && taskerSelecionar(\(Self.jsString(tarefa))), 150)")
@@ -241,6 +245,8 @@ final class WebPonte: NSObject {
         relogio = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { _ in
             MainActor.assumeIsolated { WebPonte.shared.tique = Date() }
         }
+        // Folga deixa o macOS juntar o disparo com outros e poupar bateria.
+        relogio?.tolerance = 0.2
     }
 
     var segundosCronometro: Double? {
