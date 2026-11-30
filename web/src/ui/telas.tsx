@@ -6,11 +6,11 @@ import { Rolagem } from "./comuns";
 import { CampoTarefa } from "./campo";
 import { EditorDeEtiqueta, EditorDeLista, Nota, folhas } from "./folhas";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Sparkles, CircleUserRound, HardDrive, Laptop, Paintbrush, Settings, ArchiveRestore, BadgeCheck, Brain, Check, CircleCheck, CircleX, Clock, Ellipsis, Hand, ImagePlus, Layers2, Zap, CalendarCheck, Circle, SquarePen, ChevronLeft, ChevronRight, NotepadText, Calendar, ChevronDown, Hash, ListChecks, Pencil, Plus, Sun, Trash2 } from "lucide-react";
+import { Sparkles, CircleUserRound, HardDrive, Laptop, Paintbrush, Settings, ArchiveRestore, BadgeCheck, Brain, Check, CircleCheck, CircleX, Clock, Ellipsis, Hand, ImagePlus, Layers2, Zap, CalendarCheck, Circle, SquarePen, ChevronLeft, ChevronRight, NotepadText, Calendar, ChevronDown, Hash, ListChecks, Pencil, Plus, Sun, Trash2, Eye, EyeOff } from "lucide-react";
 import { mesmaLista, usar } from "../dados/armazem";
 import {
   apagarDespejo, despejar, despejoParaNota, despejoParaTarefa, esvaziarNao, excluirNota, fazerAgora, guardarFoto,
-  moverDespejo, criarTarefa, editarDespejo, resolverEtiquetas, descartarSeVazia, mudarPrefs, criarDoTexto, novaNota, atualizarNota, escreverNoDia, revisaoDaSemana, tarefaDaLinha,
+  moverDespejo, criarTarefa, alternarOculta, editarDespejo, resolverEtiquetas, descartarSeVazia, mudarPrefs, criarDoTexto, novaNota, atualizarNota, escreverNoDia, revisaoDaSemana, tarefaDaLinha,
 } from "../dados/acoes";
 import { contagemHoje, tempoDe, listaPadrao, tituloDe, corDaLista, eventosDoDia, indice, nomeDaLista, pendentesDaNota } from "../dados/consultas";
 import { entrarComGoogle, puxar, reconectarGoogle, sair, usarSemConta } from "../dados/sync";
@@ -357,11 +357,16 @@ export function TelaLista({ id }: { id: string }) {
   const cor = usar((e) => corDaLista(e, id));
   const ts = usar((e) => raiz(indice(e).porLista.get(id) ?? []).sort((a, b) => (a.posicao < b.posicao ? -1 : 1)), mesmaLista);
   const feitas = usar((e) => indice(e).concluidasPorLista.get(id) ?? [], mesmaLista);
+  const oculta = usar((e) => !!e.prefs.listasOcultas?.includes(id));
   if (!existe) return <EstadoVazio Icone={ListChecks} titulo="Lista não encontrada" />;
   const editar = () => folhas.abrir("Personalizar lista", <EditorDeLista listaId={id} />, { largura: 440 });
   return (
     <>
-      <Cabecalho titulo={nome} sub={textoContagem(ts.length)} esquerda={
+      <Cabecalho titulo={nome} sub={oculta ? `${textoContagem(ts.length)} · oculta nas outras telas` : textoContagem(ts.length)} direita={
+        <button className="botao b-superficie botao-ocultar" aria-label={oculta ? "Mostrar lista" : "Ocultar lista"} onClick={() => alternarOculta(id)} title={oculta ? "As tarefas desta lista voltam para Hoje, Calendário e as outras telas" : "As tarefas desta lista saem de Hoje, Calendário e das outras telas"}>
+          {oculta ? <Eye size={14} /> : <EyeOff size={14} />}<span className="so-desktop">{oculta ? "Mostrar lista" : "Ocultar lista"}</span>
+        </button>
+      } esquerda={
         <button className="afunda" title="Personalizar ícone e cor" onClick={editar} style={{ position: "relative", padding: 4, borderRadius: 52 * 0.3 + 4, border: `2.5px solid ${cor}`, display: "inline-flex" }}>
           <LadrilhoLista listaId={id} tamanho={52} />
           <span style={{ position: "absolute", right: -4, bottom: -4, width: 20, height: 20, borderRadius: 99, background: cor, color: "#fff", border: "2px solid var(--fundo)", display: "inline-flex", alignItems: "center", justifyContent: "center" }}><Pencil size={9} strokeWidth={3} /></span>

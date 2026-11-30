@@ -674,3 +674,8 @@ export function removerAnexo(id: string) {
     void apagarArquivo(`anexos/${a.caminho}`);
   });
 }
+
+/** Ocultar ou mostrar uma lista: as tarefas dela somem das outras telas (viaja com a conta). */
+export function alternarOculta(id: string) {
+  mudarPrefs((p) => ({ listasOcultas: p.listasOcultas?.includes(id) ? p.listasOcultas.filter((x) => x !== id) : [...(p.listasOcultas ?? []), id] }));
+}

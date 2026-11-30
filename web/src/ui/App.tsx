@@ -1,6 +1,6 @@
 import { PuxarParaAtualizar } from "./puxar";
 import { DicaDePrimeiraVez } from "./dicas";
-import { moverTarefa, mudarPrefs } from "../dados/acoes";
+import { alternarOculta, moverTarefa } from "../dados/acoes";
 import { HospedeDoContexto } from "./contexto";
 import { CampoTarefa } from "./campo";
 import { CriadorDeEtiqueta, HospedeDeFolhas, NovaLista, folhas } from "./folhas";
@@ -104,13 +104,18 @@ function CabecalhoSecaoLateral({ titulo, recolhida, alternar, acao }: { titulo: 
   );
 }
 
-// Toque longo numa lista do menu do celular (fora do render: ocultar redesenha no meio do toque).
-let segura: ReturnType<typeof setTimeout> | null = null;
-let segurou = false;
 
-/** Ocultar/mostrar uma lista (viaja com a conta). */
-function alternarOculta(id: string) {
-  mudarPrefs((p) => ({ listasOcultas: p.listasOcultas?.includes(id) ? p.listasOcultas.filter((x) => x !== id) : [...(p.listasOcultas ?? []), id] }));
+/** Olho dentro do item da lista (barra lateral e menu do celular): alvo de 32 px que não deixa o clique vazar para o item. */
+function OlhoLista({ oculta, aoClicar }: { oculta: boolean; aoClicar: () => void }) {
+  const parar = (ev: React.SyntheticEvent) => { ev.stopPropagation(); ev.preventDefault(); };
+  return (
+    <span role="button" tabIndex={0} className="olho-lista" title={oculta ? "Mostrar lista" : "Ocultar lista"} aria-label={oculta ? "Mostrar lista" : "Ocultar lista"}
+      onPointerDown={(ev) => ev.stopPropagation()} onMouseDown={parar} onTouchStart={(ev) => ev.stopPropagation()}
+      onClick={(ev) => { parar(ev); aoClicar(); }}
+      onKeyDown={(ev) => { if (ev.key === "Enter" || ev.key === " ") { parar(ev); aoClicar(); } }}>
+      {oculta ? <EyeOff size={14} /> : <Eye size={14} />}
+    </span>
+  );
 }
 
 function ItemLateral({ ativo, tinta, titulo, contagem, icone, aoClicar, aoSoltar, oculta, aoOcultar }: { ativo: boolean; tinta?: string; titulo: string; contagem?: number | null; icone: React.ReactNode; aoClicar: () => void; aoSoltar?: (tarefa: string) => void; oculta?: boolean; aoOcultar?: () => void }) {
@@ -130,14 +135,7 @@ function ItemLateral({ ativo, tinta, titulo, contagem, icone, aoClicar, aoSoltar
       <span className="icone">{icone}</span>
       <span className="uma-linha" style={{ flex: 1 }}>{titulo}</span>
       {!oculta && !!contagem && contagem > 0 && <span className="conta">{contagem}</span>}
-      {aoOcultar && (
-        // Olho ao passar o mouse (fixo quando oculta): clica para ocultar ou mostrar.
-        <span role="button" tabIndex={0} className="olho-lista" title={oculta ? "Mostrar lista" : "Ocultar lista"} aria-label={oculta ? "Mostrar lista" : "Ocultar lista"}
-          onClick={(ev) => { ev.stopPropagation(); aoOcultar(); }}
-          onKeyDown={(ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); ev.stopPropagation(); aoOcultar(); } }}>
-          {oculta ? <EyeOff size={13} /> : <Eye size={13} />}
-        </span>
-      )}
+      {aoOcultar && <OlhoLista oculta={!!oculta} aoClicar={aoOcultar} />}
     </button>
     </>
   );
@@ -289,20 +287,14 @@ function NavCelular({ rota }: { rota: Rota }) {
   useEffect(() => { setAberto(false); setSaindo(false); setTocado(null); }, [rota]);
   const item = (r: Rota, I: typeof Sun, rotulo: string, extra?: React.ReactNode) => {
     const atual = rota.tela === r.tela && (!("id" in r) || ("id" in rota && rota.id === r.id));
-    // Lista: segurar o dedo (ou botão direito) oculta ou mostra.
+    // Lista: o olho à direita oculta ou mostra (sempre visível no celular, não há mouse).
     const lista = r.tela === "lista" ? r.id : null;
     const oculta = !!lista && !!e.prefs.listasOcultas?.includes(lista);
-    const soltar = () => { if (segura) clearTimeout(segura); segura = null; };
     return (
-      <button key={rotulo + ("id" in r ? r.id : "")} className={"item-menu sem-afundar pressionavel" + (oculta ? " oculta" : "")} aria-current={atual}
-        onClick={() => { if (segurou) { segurou = false; return; } irPara(r); }}
-        onContextMenu={lista ? (ev) => { ev.preventDefault(); alternarOculta(lista); } : undefined}
-        onTouchStart={lista ? () => { segurou = false; segura = setTimeout(() => { segurou = true; navigator.vibrate?.(10); alternarOculta(lista); }, 500); } : undefined}
-        onTouchMove={lista ? soltar : undefined} onTouchEnd={lista ? soltar : undefined}
-        title={lista ? (oculta ? "Segure para mostrar a lista" : "Segure para ocultar a lista") : undefined}>
+      <button key={rotulo + ("id" in r ? r.id : "")} className={"item-menu sem-afundar pressionavel" + (oculta ? " oculta" : "")} aria-current={atual} onClick={() => irPara(r)}>
         {extra ?? <I size={18} strokeWidth={2.1} />}
         <span className="uma-linha" style={{ flex: 1 }}>{rotulo}</span>
-        {oculta && <EyeOff size={14} className="c3" aria-label="Lista oculta" />}
+        {lista && <OlhoLista oculta={oculta} aoClicar={() => alternarOculta(lista)} />}
       </button>
     );
   };

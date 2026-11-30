@@ -545,7 +545,6 @@ html:has(.menu-barra), html:has(.menu-barra) body { scrollbar-gutter: auto; over
 
 /* Lista oculta na barra lateral: apagada, com o olho riscado no lugar da contagem. */
 .item-lateral.oculta > :not(.olho-lista) { opacity: 0.45; }
-.item-menu.oculta > :not(svg:last-child) { opacity: 0.45; }
 .item-menu { -webkit-touch-callout: none; user-select: none; }
 
 /* Olho da lista na barra lateral: aparece ao passar o mouse (no lugar da contagem); fixo se oculta. */
@@ -575,3 +574,9 @@ html:has(.menu-barra), html:has(.menu-barra) body { scrollbar-gutter: auto; over
    vezes e para (antes ficava a 60 quadros por segundo enquanto a tela estivesse aberta). */
 .vazio svg, .flutua { animation-iteration-count: 4; }
 .estado-vazio > svg:first-child { animation-iteration-count: 1, 3; }
+/* Olho da lista: alvo de 32 px (o ícone é pequeno, o clique não), sem empurrar o texto. */
+.olho-lista { width: 32px; height: 32px; margin: -6px -8px -6px 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; flex: none; cursor: pointer; }
+.item-menu .olho-lista { color: var(--texto3); }
+.item-menu.oculta > :not(.olho-lista) { opacity: 0.45; }
+.botao-ocultar { gap: 6px; flex: none; }
+@media (max-width: 760px) { .botao-ocultar { width: 44px; height: 44px; padding: 0; justify-content: center; border-radius: 999px; } }
