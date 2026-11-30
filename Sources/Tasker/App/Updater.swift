@@ -157,13 +157,13 @@ final class Updater: NSObject {
 
             // Build 0 = compilado localmente; nunca se sobrescreve sozinho.
             guard currentBuild > 0, build > currentBuild else {
-                // Sem release nova: se uma está sendo gerada, diz isso e confere de novo em 1 min
+                // Sem release nova: se uma está sendo gerada, diz isso e confere de novo a cada 2 min (limite do GitHub: 60 pedidos por hora sem chave)
                 // até ela sair (antes o botão só dizia "Em dia" e a versão demorava a aparecer).
                 if currentBuild > 0, await buildEmAndamento() {
                     state = .preparing
                     recheck?.cancel()
                     recheck = Task { [weak self] in
-                        try? await Task.sleep(for: .seconds(60))
+                        try? await Task.sleep(for: .seconds(120))
                         if !Task.isCancelled { await self?.check() }
                     }
                 } else {
