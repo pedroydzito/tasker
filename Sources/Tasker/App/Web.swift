@@ -117,6 +117,7 @@ final class WebPonte: NSObject {
         case .installFailed(let v, _, _): estado = "falhou"; versao = v
         case .checking: estado = "procurando"
         case .upToDate: estado = "emDia"
+        case .preparing: estado = "preparando"
         case .failed(let m): estado = "erro"; erro = m
         default: break
         }
@@ -140,6 +141,7 @@ final class WebPonte: NSObject {
         // Sem conta, o próprio menu mostra a tela de entrar. Antes ele se fechava para abrir a
         // janela, e quando a janela não abria o menu só piscava vazio e sumia.
         executar("window.taskerMenuAbriu && taskerMenuAbriu()")
+        AppModel.shared.updater.checkIfStale()
     }
 
     /// Abre a janela grande já numa tela (e numa tarefa, se pedida).

@@ -979,7 +979,7 @@ export function TelaAjustes() {
           {atualizacao && (
             <>
               <AvisoAtualizacao />
-              <LinhaAjuste titulo={`Versão ${atualizacao.atual}`} descricao={atualizacao.estado === "emDia" ? "Em dia" : atualizacao.estado === "procurando" ? "Procurando…" : atualizacao.estado === "erro" ? atualizacao.erro : undefined}>
+              <LinhaAjuste titulo={`Versão ${atualizacao.atual}`} descricao={atualizacao.estado === "emDia" ? "Em dia" : atualizacao.estado === "procurando" ? "Procurando…" : atualizacao.estado === "preparando" ? "Uma versão nova está sendo preparada. Ela aparece aqui sozinha em alguns minutos." : atualizacao.estado === "erro" ? atualizacao.erro : undefined}>
                 <button className="botao b-superficie" onClick={procurarAtualizacao}>Procurar atualização</button>
               </LinhaAjuste>
             </>

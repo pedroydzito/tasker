@@ -4,7 +4,7 @@ import { Nota } from "./folhas";
 // Atualização do app do Mac (UpdateBanner.swift): o atualizador é nativo; a web mostra o aviso
 // e os botões, e pede a ele pela ponte.
 
-export interface Atualizacao { atual: string; estado: "nada" | "disponivel" | "instalando" | "falhou" | "procurando" | "emDia" | "erro"; versao: string; erro: string }
+export interface Atualizacao { atual: string; estado: "nada" | "disponivel" | "instalando" | "falhou" | "procurando" | "emDia" | "erro" | "preparando"; versao: string; erro: string }
 let atual: Atualizacao | null = null;
 const ouvintes = new Set<() => void>();
 (window as unknown as { taskerAtualizacao: (a: Atualizacao) => void }).taskerAtualizacao = (a) => { atual = a; ouvintes.forEach((f) => f()); };

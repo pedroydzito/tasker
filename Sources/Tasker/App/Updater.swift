@@ -17,6 +17,8 @@ final class Updater: NSObject {
 
     enum State: Equatable {
         case idle, checking, upToDate
+        /// Não há release nova ainda, mas o GitHub está gerando uma (push recente).
+        case preparing
         case available(Release)
         case installing
         case failed(String)
@@ -94,12 +96,36 @@ final class Updater: NSObject {
         center.requestAuthorization(options: [.alert, .sound]) { _, _ in }
 
         Task { await check() }
-        timer = Timer.scheduledTimer(withTimeInterval: 30 * 60, repeats: true) { [weak self] _ in
+        // A cada 10 min (antes 30): uma versão nova aparecia mais de 10 min depois de sair.
+        timer = Timer.scheduledTimer(withTimeInterval: 10 * 60, repeats: true) { [weak self] _ in
             Task { @MainActor in await self?.check() }
         }
     }
 
     // MARK: Verificação
+
+    /// Abrir o menu confere de novo se a última conferida tem mais de 2 min.
+    func checkIfStale() {
+        if let lastCheck, Date.now.timeIntervalSince(lastCheck) < 120 { return }
+        Task { await check() }
+    }
+
+    @ObservationIgnored private var recheck: Task<Void, Never>?
+
+    /// Há um build do GitHub Actions na fila ou rodando? (repositório público: sem chave.)
+    private func buildEmAndamento() async -> Bool {
+        var request = URLRequest(url: URL(string: "https://api.github.com/repos/\(Self.repository)/actions/runs?per_page=3")!)
+        request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
+        request.cachePolicy = .reloadIgnoringLocalCacheData
+        guard let resposta = try? await URLSession.shared.data(for: request),
+              let runs = try? JSONDecoder().decode(Runs.self, from: resposta.0) else { return false }
+        return runs.workflow_runs.contains { $0.status == "queued" || $0.status == "in_progress" }
+    }
+
+    private struct Runs: Decodable {
+        struct Run: Decodable { let status: String }
+        let workflow_runs: [Run]
+    }
 
     func check(userInitiated: Bool = false) async {
         if case .installing = state { return }
@@ -131,7 +157,18 @@ final class Updater: NSObject {
 
             // Build 0 = compilado localmente; nunca se sobrescreve sozinho.
             guard currentBuild > 0, build > currentBuild else {
-                state = .upToDate
+                // Sem release nova: se uma está sendo gerada, diz isso e confere de novo em 1 min
+                // até ela sair (antes o botão só dizia "Em dia" e a versão demorava a aparecer).
+                if currentBuild > 0, await buildEmAndamento() {
+                    state = .preparing
+                    recheck?.cancel()
+                    recheck = Task { [weak self] in
+                        try? await Task.sleep(for: .seconds(60))
+                        if !Task.isCancelled { await self?.check() }
+                    }
+                } else {
+                    state = .upToDate
+                }
                 return
             }
 
