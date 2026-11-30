@@ -5,13 +5,13 @@ import {
   adiarAtrasadas, 
   mudarPrefs, 
 } from "../dados/acoes";
-import { eventosDoDia, indice } from "../dados/consultas";
+import { eventosDoDia, indice, raiz } from "../dados/consultas";
 import type { Tarefa } from "../dados/tipos";
 import { hojeISO, rotuloLongo, somarDias } from "../dados/util";
 import { Cabecalho, CartaoLinhas, EstadoVazio, LinhaTarefa, Secao } from "./comuns";
 
 
-export const raiz = (ts: Tarefa[]) => ts.filter((t) => !t.mae);
+export { raiz } from "../dados/consultas";
 export const linhas = (ts: Tarefa[], opc: { data?: boolean; lista?: boolean } = {}) =>
   ts.map((t) => <LinhaTarefa key={t.id} t={t} mostrarData={opc.data ?? true} mostrarLista={opc.lista ?? true} />);
 export const textoContagem = (n: number) => (n === 0 ? "Nada pendente" : `${n} tarefa${n === 1 ? "" : "s"} para concluir`);

@@ -50,7 +50,7 @@ export function TelaProximas() {
   const hoje = hojeISO();
   const porDia = usar((e) => indice(e).porDia);
   const comEventos = usar((e) => new Set(e.eventos.map((ev) => ev.inicio.slice(0, 10))), (a, b) => a.size === b.size && [...a].every((x) => b.has(x)));
-  const dias = Array.from({ length: 14 }, (_, i) => somarDias(hoje, i + 1)).filter((d) => (porDia.get(d) ?? []).some((t) => !t.mae) || comEventos.has(d));
+  const dias = Array.from({ length: 14 }, (_, i) => somarDias(hoje, i + 1)).filter((d) => raiz(porDia.get(d) ?? []).length > 0 || comEventos.has(d));
   return (
     <>
       <Cabecalho titulo="Próximas" sub="Os próximos 14 dias" />
@@ -112,7 +112,7 @@ export function TelaCalendario() {
             const evs = eventosDoDia(e, d);
             const itens = [
               ...evs.map((ev) => ({ id: "e" + ev.id, texto: ev.titulo, cor: ev.cor, evento: true, passado: new Date(ev.fim).getTime() < agora, riscado: false })),
-              ...[...(porDia.get(d) ?? []), ...(feitasPorDia.get(d) ?? [])].filter((t) => !t.mae).map((t) => ({ id: "t" + t.id, texto: tituloDe(t), cor: corDaLista(e, t.listaId), evento: false, passado: t.concluida, riscado: t.concluida })),
+              ...raiz([...(porDia.get(d) ?? []), ...(feitasPorDia.get(d) ?? [])]).map((t) => ({ id: "t" + t.id, texto: tituloDe(t), cor: corDaLista(e, t.listaId), evento: false, passado: t.concluida, riscado: t.concluida })),
             ];
             const cabem = Math.max(1, Math.floor((altura - 36) / 16));
             const visiveis = itens.length <= cabem ? itens : itens.slice(0, Math.max(cabem - 1, 1));
@@ -154,7 +154,7 @@ export function TelaCalendario() {
         </button>
         <Eventos dia={sel} compacto />
         {(() => {
-          const ts = [...(sel === hoje ? indice(e).hoje : porDia.get(sel) ?? []), ...(feitasPorDia.get(sel) ?? [])].filter((t) => !t.mae);
+          const ts = raiz([...(sel === hoje ? indice(e).hoje : porDia.get(sel) ?? []), ...(feitasPorDia.get(sel) ?? [])]);
           if (!ts.length && !eventos.some((ev) => eventosDoDia(e, sel).includes(ev))) return <EstadoVazio Icone={Calendar} titulo="Dia livre" />;
           return ts.length ? <CartaoLinhas>{ts.map((t) => <LinhaTarefa key={t.id} t={t} compacta mostrarData={false} />)}</CartaoLinhas> : null;
         })()}

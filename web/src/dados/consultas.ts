@@ -140,7 +140,7 @@ export function etiquetasOrdenadas(e: Estado) {
 /** Número do ícone e da barra lateral (sem energia, nenhum número cobra). */
 export function contagemHoje(e: Estado): number {
   const i = indice(e);
-  return i.hoje.length + (e.prefs.contarAtrasadas ? i.atrasadas.length : 0);
+  return raiz(i.hoje).length + (e.prefs.contarAtrasadas ? raiz(i.atrasadas).length : 0);
 }
 
 export function eventosDoDia(e: Estado, dia: string) {
@@ -228,4 +228,14 @@ export function pendentesDaNota(texto: string): { linha: number; titulo: string 
     }
     return [];
   });
+}
+
+/**
+ * Só as tarefas de cima de uma lista de tela. Subtarefa sai só quando a mãe está na mesma
+ * lista (aparece dentro dela); se a mãe é de outro dia, a subtarefa aparece sozinha, como no
+ * Google Agenda. Antes toda subtarefa sumia de Hoje, Amanhã e do Calendário.
+ */
+export function raiz(ts: Tarefa[]): Tarefa[] {
+  const ids = new Set(ts.map((t) => t.id));
+  return ts.filter((t) => !t.mae || !ids.has(t.mae));
 }

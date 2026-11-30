@@ -8,7 +8,7 @@ import { Suspense, lazy, useEffect, useRef, useState, type ComponentType } from 
 import { ChevronUp, CircleAlert, Trash2, Circle, Brain, CalendarDays, ChartGantt, Check, ChevronDown, CircleCheck, CircleUserRound, CloudOff, Download, Eye, EyeOff, Hash, Inbox, NotepadText, Plus, RefreshCw, Search, Settings, Sun, Sunrise, X } from "lucide-react";
 import { usar } from "../dados/armazem";
 import { desfazerAgora, textoDoAviso, useAviso } from "../dados/avisos";
-import { buscar, contagemHoje, corDaLista, etiquetasOrdenadas, indice, nomeDaLista } from "../dados/consultas";
+import { buscar, contagemHoje, corDaLista, etiquetasOrdenadas, indice, nomeDaLista, raiz } from "../dados/consultas";
 import { puxar } from "../dados/sync";
 import { diaISO, hojeISO, rotuloCurto, somarDias } from "../dados/util";
 import { useCelular, LadrilhoLista, Rolagem, querMenosMovimento, useTrilho } from "./comuns";
@@ -177,7 +177,7 @@ function Lateral({ rota, aoBuscar }: { rota: Rota; aoBuscar: () => void }) {
   const [etiquetasFechadas, alternarEtiquetas] = useRecolhida("sidebar.tagsCollapsed");
   const ind = indice(e);
   const trilho = useTrilho<HTMLDivElement>(JSON.stringify(rota) + cadernoFechado + listasFechadas + etiquetasFechadas + e.listas.length);
-  const amanha = (ind.porDia.get(somarDias(hojeISO(), 1)) ?? []).filter((t) => !t.mae).length;
+  const amanha = raiz(ind.porDia.get(somarDias(hojeISO(), 1)) ?? []).length;
   const contagens: Partial<Record<Rota["tela"], number | null>> = {
     hoje: contagemHoje(e),
     amanha,

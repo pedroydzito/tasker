@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { Brain, CalendarDays, ChevronLeft, ChevronRight, CircleCheck, CircleUserRound, Eye, Maximize2, Settings, Sun, Trash2 } from "lucide-react";
 import { mesmaLista, usar } from "../dados/armazem";
 import { adiarAtrasadas, excluirTarefa, moverTarefa, salvarTarefa } from "../dados/acoes";
-import { eventosDoDia, horarioDe, indice, notasVisiveis, tituloDe } from "../dados/consultas";
+import { eventosDoDia, horarioDe, indice, notasVisiveis, raiz, tituloDe } from "../dados/consultas";
 import { ponteMac, puxar } from "../dados/sync";
 import type { Tarefa } from "../dados/tipos";
 import { deISO, hojeISO, rotuloComAtraso, somarDias } from "../dados/util";
@@ -66,8 +66,8 @@ function DetalheNoMenu({ t, fechar }: { t: Tarefa; fechar: () => void }) {
 function AbaHoje() {
   const hoje = hojeISO();
   const p = usar((e) => e.prefs);
-  const atrasadas = usar((e) => (e.prefs.mostrarAtrasadasNoMenu ? indice(e).atrasadas.filter((t) => !t.mae) : []), mesmaLista);
-  const tarefas = usar((e) => indice(e).hoje.filter((t) => !t.mae), mesmaLista);
+  const atrasadas = usar((e) => (e.prefs.mostrarAtrasadasNoMenu ? raiz(indice(e).atrasadas) : []), mesmaLista);
+  const tarefas = usar((e) => raiz(indice(e).hoje), mesmaLista);
   const feitas = usar((e) => indice(e).concluidasHoje, mesmaLista);
   const linhas = (ts: Tarefa[]) => ts.map((t) => <LinhaTarefa key={t.id} t={t} compacta />);
   const concluidas = feitas.length > 0 && <Secao titulo="Concluídas" contagem={feitas.length} recolhida>{linhas(feitas)}</Secao>;
@@ -94,7 +94,7 @@ function AbaCalendario({ dia, setDia }: { dia: string; setDia: (d: string) => vo
   const hoje = hojeISO();
   const porDia = usar((e) => indice(e).porDia);
   const comEvento = usar((e) => (d: string) => eventosDoDia(e, d).length > 0, () => false);
-  const ts = (porDia.get(dia) ?? []).filter((t) => !t.mae);
+  const ts = raiz(porDia.get(dia) ?? []);
   const nEventos = usar((e) => eventosDoDia(e, dia).length);
   // As setas trocam a semana mostrada; o dia escolhido continua o mesmo.
   const [inicio, setInicio] = useState(() => somarDias(dia, -deISO(dia).getDay()));
