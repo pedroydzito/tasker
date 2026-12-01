@@ -35,7 +35,16 @@ function idsDaOperacao(op: Operacao, ids = new Set<string>()): Set<string> {
 
 /** Quando cada id foi mexido aqui por último (alteração feita ou acabada de subir). */
 const tocados = new Map<string, number>();
-const tocar = (ids: Iterable<string>) => { const agora = Date.now(); for (const id of ids) tocados.set(id, agora); };
+/** Só o que esta janela mexeu (para não trocar a versão nova da outra janela pela velha daqui). */
+const tocadosAqui = new Map<string, number>();
+const tocar = (ids: Iterable<string>, avisar = true, aqui = false) => {
+  const agora = Date.now();
+  const lista = [...ids];
+  for (const id of lista) { tocados.set(id, agora); if (aqui) tocadosAqui.set(id, agora); }
+  // As outras janelas (menu e janela do Mac) também protegem: sem isso, uma conferida da outra
+  // janela trazia a tarefa ainda aberta do Google e ela voltava (concluir 2 ou 3 vezes).
+  if (avisar && lista.length) canal?.postMessage({ tocados: lista });
+};
 
 /**
  * Ids que a sincronização não pode sobrescrever: os que têm algo esperando para subir e os
@@ -43,6 +52,13 @@ const tocar = (ids: Iterable<string>) => { const agora = Date.now(); for (const 
  * antes da alteração chegava depois dela e desfazia na tela por alguns segundos (a tarefa
  * sumia e voltava, a data ia e voltava).
  */
+/** Ids que esta janela mexeu nos últimos `ms`. */
+export function idsTocadosAquiRecentes(ms: number): Set<string> {
+  const ids = new Set<string>();
+  for (const [id, quando] of tocadosAqui) if (Date.now() - quando < ms) ids.add(id);
+  return ids;
+}
+
 export function idsComPendencia(desde = Infinity): Set<string> {
   const ids = new Set<string>();
   for (const op of filaEmMemoria) idsDaOperacao(op, ids);
@@ -57,7 +73,7 @@ export async function enfileirar(op: Omit<Operacao, "id" | "criadaEm" | "tentati
   if (ler().modo !== "conta") return;
   const completa: Operacao = { ...op, id: uuid(), criadaEm: Date.now() + filaEmMemoria.length / 1000, tentativas: 0 };
   filaEmMemoria.push(completa);
-  tocar(idsDaOperacao(completa));
+  tocar(idsDaOperacao(completa), true, true);
   definir({ pendencias: filaEmMemoria.length });
   try {
     await gravarOperacao(completa);
@@ -91,9 +107,13 @@ const canal = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("ta
 // Sem o segundo aviso, a tarefa criada no popover e subida pela janela (ou o contrário) ficava
 // duplicada: a de verdade e uma cópia apagada que nunca mais subia.
 canal?.addEventListener("message", (ev: MessageEvent) => {
-  const m = ev.data as string | { troca: [string, string] };
+  const m = ev.data as string | { troca?: [string, string]; tocados?: string[] };
+  if (typeof m === "object" && m?.tocados) {
+    tocar(m.tocados, false);
+    return;
+  }
   if (typeof m === "object" && m?.troca) {
-    tocar(m.troca);
+    tocar(m.troca, false);
     aoTrocarId(m.troca[0], m.troca[1]);
     return;
   }

@@ -3,7 +3,7 @@ import type { Session } from "@supabase/supabase-js";
 import { definir, espelhoAtual, ESTADO_INICIAL, gravarAgora, ler, substituir, usarEspelho } from "./armazem";
 import { confirmarPendente } from "./avisos";
 import { lerEstado, limparTudo } from "./espelho";
-import { carregarFila, descartarFila, esperandoFila, idsComPendencia, idsNaFila, processarFila } from "./fila";
+import { carregarFila, descartarFila, esperandoFila, idsComPendencia, idsNaFila, idsTocadosAquiRecentes, processarFila } from "./fila";
 import { conferirAmbiente, ehErroDeRede, ErroReconectar, funcaoGoogle, google, SUPABASE_URL, supabase } from "./nuvem";
 import { comPrazo } from "./nuvem";
 import { PREFERENCIAS_PADRAO, type Agenda, type Anexo, type Estado, type Evento, type ItemDespejo, type Lista, type Nota, type Tarefa } from "./tipos";
@@ -337,7 +337,8 @@ async function puxarGoogle() {
   );
 
   const naFila = await idsNaFila();
-  const protegidos = idsComPendencia(comecou);
+  // Protege também o que está na fila de outra janela (menu/janela do Mac) ainda sem subir.
+  const protegidos = new Set([...idsComPendencia(comecou), ...naFila]);
   const atual = ler().tarefas;
   const novas: Record<string, Tarefa> = {};
   const idsListas = new Set(remotas.map((l) => l.id));
@@ -491,6 +492,18 @@ export async function recarregarDoEspelho() {
   const salvo = await lerEstado<Partial<Estado>>(chave);
   if (!salvo) return;
   const { modo: _m, sincronizando: _s, erro: _e, online: _o, pendencias: _p, ...dados } = salvo;
+  // O espelho da outra janela pode ser mais velho que uma mudança feita aqui agora há pouco
+  // (concluir e a tarefa voltar): para os ids mexidos aqui, fica a versão daqui.
+  const recentes = idsTocadosAquiRecentes(30_000);
+  if (dados.tarefas && recentes.size) {
+    const atuais = ler().tarefas;
+    const tarefas = { ...dados.tarefas };
+    for (const id of recentes) {
+      if (atuais[id]) tarefas[id] = atuais[id];
+      else delete tarefas[id];
+    }
+    dados.tarefas = tarefas;
+  }
   vindoDeFora = true;
   try {
     definir(dados);
